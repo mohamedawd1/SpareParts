@@ -1,0 +1,4 @@
+namespace SpareParts.Domain.Entities
+{
+
+}
