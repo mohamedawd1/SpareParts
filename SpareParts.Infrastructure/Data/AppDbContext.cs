@@ -1,4 +1,3 @@
-
 using Microsoft.EntityFrameworkCore;
 using SpareParts.Domain.Entities;
 
@@ -23,11 +22,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<FuelState> FuelState => Set<FuelState>();
     public DbSet<FuelTransaction> FuelTransactions => Set<FuelTransaction>();
 
+    // Static seed date — must never use DateTime.UtcNow or any dynamic value in HasData
+    private static readonly DateTime SeedDate =
+        new(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
     protected override void OnModelCreating(ModelBuilder mb)
     {
         base.OnModelCreating(mb);
 
-        // ── Parts
+        // ── Parts ────────────────────────────────────────────
         mb.Entity<Part>(e => {
             e.HasKey(x => x.Id);
             e.Property(x => x.Name).HasMaxLength(200).IsRequired();
@@ -38,7 +41,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => x.Name);
         });
 
-        // ── Customers 
+        // ── Customers ────────────────────────────────────────
         mb.Entity<Customer>(e => {
             e.HasKey(x => x.Id);
             e.Property(x => x.Name).HasMaxLength(200).IsRequired();
@@ -57,7 +60,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
              .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // ── Suppliers 
+        // ── Suppliers ────────────────────────────────────────
         mb.Entity<Supplier>(e => {
             e.HasKey(x => x.Id);
             e.Property(x => x.Name).HasMaxLength(200).IsRequired();
@@ -124,7 +127,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
              .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // ── Workshops & Machines 
+        // ── Workshops & Machines ─────────────────────────────
         mb.Entity<Workshop>(e => {
             e.HasKey(x => x.Id);
             e.Property(x => x.Name).HasMaxLength(200).IsRequired();
@@ -176,13 +179,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
              .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // ── Cash Drawer
+        // ── Cash Drawer ──────────────────────────────────────
         mb.Entity<CashDrawer>(e => {
             e.HasKey(x => x.Id);
             e.Property(x => x.Balance).HasColumnType("decimal(18,2)");
             e.Property(x => x.UpdatedAt).HasDefaultValueSql("GETUTCDATE()");
-            // Seed single row
-            e.HasData(new CashDrawer { Id = 1, Balance = 0, UpdatedAt = DateTime.UtcNow });
+            e.HasData(new CashDrawer { Id = 1, Balance = 0, UpdatedAt = SeedDate });
         });
 
         mb.Entity<DrawerTransaction>(e => {
@@ -210,15 +212,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
              .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // ── Fuel 
+        // ── Fuel ─────────────────────────────────────────────
         mb.Entity<FuelState>(e => {
             e.HasKey(x => x.Id);
             e.Property(x => x.StockLiters).HasColumnType("decimal(18,3)");
             e.Property(x => x.BuyPrice).HasColumnType("decimal(18,2)");
             e.Property(x => x.SellPrice).HasColumnType("decimal(18,2)");
             e.Property(x => x.UpdatedAt).HasDefaultValueSql("GETUTCDATE()");
-            // Seed single row
-            e.HasData(new FuelState { Id = 1, StockLiters = 0, BuyPrice = 17, SellPrice = 20, UpdatedAt = DateTime.UtcNow });
+            // ✅ Fixed: static date, not DateTime.UtcNow
+            e.HasData(new FuelState { Id = 1, StockLiters = 0, BuyPrice = 17, SellPrice = 20, UpdatedAt = SeedDate });
         });
 
         mb.Entity<FuelTransaction>(e => {
@@ -234,6 +236,3 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         });
     }
 }
-
-
-

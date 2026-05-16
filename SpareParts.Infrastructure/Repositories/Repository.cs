@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using SpareParts.Infrastructure.Data;
-using SpareParts.Infrastructure.Data.SpareParts.Infrastructure.Repositories.Interfaces;
 using SpareParts.Infrastructure.Repositories.Interfaces;
 
 namespace SpareParts.Infrastructure.Repositories;
