@@ -1,3 +1,8 @@
+// ============================================================
+// FILE: SpareParts.Infrastructure/Data/AppDbContext.cs
+// REPLACE the entire OnModelCreating method
+// Only the changed/added configs are explained with comments
+// ============================================================
 using Microsoft.EntityFrameworkCore;
 using SpareParts.Domain.Entities;
 
@@ -21,8 +26,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<DrawerTransaction> DrawerTransactions => Set<DrawerTransaction>();
     public DbSet<FuelState> FuelState => Set<FuelState>();
     public DbSet<FuelTransaction> FuelTransactions => Set<FuelTransaction>();
+    public DbSet<FuelInvoice> FuelInvoices => Set<FuelInvoice>();
+    public DbSet<SaleReturn> SaleReturns => Set<SaleReturn>();
+    public DbSet<SaleReturnItem> SaleReturnItems => Set<SaleReturnItem>();
+    public DbSet<Appointment> Appointments => Set<Appointment>();
 
-    // Static seed date — must never use DateTime.UtcNow or any dynamic value in HasData
     private static readonly DateTime SeedDate =
         new(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
@@ -42,10 +50,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         });
 
         // ── Customers ────────────────────────────────────────
+        // CHANGED: Added OpeningBalance column
         mb.Entity<Customer>(e => {
             e.HasKey(x => x.Id);
             e.Property(x => x.Name).HasMaxLength(200).IsRequired();
             e.Property(x => x.Phone).HasMaxLength(20);
+            e.Property(x => x.OpeningBalance).HasColumnType("decimal(18,2)").HasDefaultValue(0m);
             e.Property(x => x.TotalDebt).HasColumnType("decimal(18,2)");
             e.Property(x => x.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
         });
@@ -117,6 +127,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.UnitPrice).HasColumnType("decimal(18,2)");
             e.Property(x => x.BuyPriceAtSale).HasColumnType("decimal(18,2)");
             e.Property(x => x.LineTotal).HasColumnType("decimal(18,2)");
+            e.Property(x => x.PartSource).HasMaxLength(20).HasDefaultValue("Stock");
             e.HasOne(x => x.SaleInvoice)
              .WithMany(i => i.Items)
              .HasForeignKey(x => x.SaleInvoiceId)
@@ -124,6 +135,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasOne(x => x.Part)
              .WithMany(p => p.SaleInvoiceItems)
              .HasForeignKey(x => x.PartId)
+             .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Machine)
+             .WithMany()
+             .HasForeignKey(x => x.MachineId)
+             .IsRequired(false)
              .OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -219,8 +235,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.BuyPrice).HasColumnType("decimal(18,2)");
             e.Property(x => x.SellPrice).HasColumnType("decimal(18,2)");
             e.Property(x => x.UpdatedAt).HasDefaultValueSql("GETUTCDATE()");
-            // ✅ Fixed: static date, not DateTime.UtcNow
-            e.HasData(new FuelState { Id = 1, StockLiters = 0, BuyPrice = 17, SellPrice = 20, UpdatedAt = SeedDate });
+            e.HasData(new FuelState
+            {
+                Id = 1,
+                StockLiters = 0,
+                BuyPrice = 17,
+                SellPrice = 20,
+                UpdatedAt = SeedDate
+            });
         });
 
         mb.Entity<FuelTransaction>(e => {
@@ -233,6 +255,73 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.SellPrice).HasColumnType("decimal(18,2)");
             e.Property(x => x.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
             e.HasIndex(x => x.CreatedAt);
+        });
+
+        // ── FuelInvoice ── CHANGED: SaleType + CustomerId ────
+        mb.Entity<FuelInvoice>(e => {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.InvoiceNumber).HasMaxLength(30).IsRequired();
+            e.HasIndex(x => x.InvoiceNumber).IsUnique();
+            e.Property(x => x.Liters).HasColumnType("decimal(18,3)");
+            e.Property(x => x.Amount).HasColumnType("decimal(18,2)");
+            e.Property(x => x.Profit).HasColumnType("decimal(18,2)");
+            e.Property(x => x.BuyPrice).HasColumnType("decimal(18,2)");
+            e.Property(x => x.SellPrice).HasColumnType("decimal(18,2)");
+            e.Property(x => x.RefundedLiters).HasColumnType("decimal(18,3)");
+            e.Property(x => x.SaleType).HasMaxLength(10).HasDefaultValue("Cash"); // NEW
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+            e.HasIndex(x => x.CreatedAt);
+            // NEW: FK to Customer (nullable)
+            e.HasOne(x => x.Customer)
+             .WithMany(c => c.FuelInvoices)
+             .HasForeignKey(x => x.CustomerId)
+             .IsRequired(false)
+             .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // ── SaleReturn ───────────────────────────────────────
+        mb.Entity<SaleReturn>(e => {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.ReturnType).HasMaxLength(10).IsRequired();
+            e.Property(x => x.TotalRefund).HasColumnType("decimal(18,2)");
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+            e.HasOne(x => x.SaleInvoice)
+             .WithMany()
+             .HasForeignKey(x => x.SaleInvoiceId)
+             .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        mb.Entity<SaleReturnItem>(e => {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.UnitPrice).HasColumnType("decimal(18,2)");
+            e.Property(x => x.LineTotal).HasColumnType("decimal(18,2)");
+            e.HasOne(x => x.SaleReturn)
+             .WithMany(r => r.Items)
+             .HasForeignKey(x => x.SaleReturnId)
+             .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Part)
+             .WithMany()
+             .HasForeignKey(x => x.PartId)
+             .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // ── Appointments ── CHANGED: ExpectedAmount ──────────
+        mb.Entity<Appointment>(e => {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Status).HasMaxLength(20).IsRequired();
+            e.Property(x => x.ExpectedAmount).HasColumnType("decimal(18,2)").HasDefaultValue(0m); // NEW
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+            e.HasIndex(x => x.AppointmentAt);
+            e.HasIndex(x => x.Status);
+            e.HasOne(x => x.Customer)
+             .WithMany()
+             .HasForeignKey(x => x.CustomerId)
+             .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.SaleInvoice)
+             .WithMany()
+             .HasForeignKey(x => x.SaleInvoiceId)
+             .IsRequired(false)
+             .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

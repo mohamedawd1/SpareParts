@@ -22,6 +22,57 @@ namespace SpareParts.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("SpareParts.Domain.Entities.Appointment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("AlertSent")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("AppointmentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("ExpectedAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("SaleInvoiceId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppointmentAt");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("SaleInvoiceId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("Appointments");
+                });
+
             modelBuilder.Entity("SpareParts.Domain.Entities.CashDrawer", b =>
                 {
                     b.Property<int>("Id")
@@ -71,6 +122,11 @@ namespace SpareParts.Infrastructure.Migrations
 
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("OpeningBalance")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
 
                     b.Property<string>("Phone")
                         .HasMaxLength(20)
@@ -162,6 +218,67 @@ namespace SpareParts.Infrastructure.Migrations
                     b.HasIndex("TxType");
 
                     b.ToTable("DrawerTransactions");
+                });
+
+            modelBuilder.Entity("SpareParts.Domain.Entities.FuelInvoice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("BuyPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("InvoiceNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<bool>("IsRefunded")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("Liters")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("Profit")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("RefundedLiters")
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("SaleType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasDefaultValue("Cash");
+
+                    b.Property<decimal>("SellPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("InvoiceNumber")
+                        .IsUnique();
+
+                    b.ToTable("FuelInvoices");
                 });
 
             modelBuilder.Entity("SpareParts.Domain.Entities.FuelState", b =>
@@ -454,8 +571,18 @@ namespace SpareParts.Infrastructure.Migrations
                     b.Property<decimal>("LineTotal")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int?>("MachineId")
+                        .HasColumnType("int");
+
                     b.Property<int>("PartId")
                         .HasColumnType("int");
+
+                    b.Property<string>("PartSource")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Stock");
 
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
@@ -468,11 +595,79 @@ namespace SpareParts.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("MachineId");
+
                     b.HasIndex("PartId");
 
                     b.HasIndex("SaleInvoiceId");
 
                     b.ToTable("SaleInvoiceItems");
+                });
+
+            modelBuilder.Entity("SpareParts.Domain.Entities.SaleReturn", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ReturnType")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("SaleInvoiceId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TotalRefund")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SaleInvoiceId");
+
+                    b.ToTable("SaleReturns");
+                });
+
+            modelBuilder.Entity("SpareParts.Domain.Entities.SaleReturnItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("LineTotal")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("PartId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SaleReturnId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PartId");
+
+                    b.HasIndex("SaleReturnId");
+
+                    b.ToTable("SaleReturnItems");
                 });
 
             modelBuilder.Entity("SpareParts.Domain.Entities.Supplier", b =>
@@ -596,6 +791,24 @@ namespace SpareParts.Infrastructure.Migrations
                     b.ToTable("Workshops");
                 });
 
+            modelBuilder.Entity("SpareParts.Domain.Entities.Appointment", b =>
+                {
+                    b.HasOne("SpareParts.Domain.Entities.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SpareParts.Domain.Entities.SaleInvoice", "SaleInvoice")
+                        .WithMany()
+                        .HasForeignKey("SaleInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("SaleInvoice");
+                });
+
             modelBuilder.Entity("SpareParts.Domain.Entities.CustomerPayment", b =>
                 {
                     b.HasOne("SpareParts.Domain.Entities.Customer", "Customer")
@@ -629,6 +842,16 @@ namespace SpareParts.Infrastructure.Migrations
                     b.Navigation("SaleInvoice");
 
                     b.Navigation("SupplierTransaction");
+                });
+
+            modelBuilder.Entity("SpareParts.Domain.Entities.FuelInvoice", b =>
+                {
+                    b.HasOne("SpareParts.Domain.Entities.Customer", "Customer")
+                        .WithMany("FuelInvoices")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Customer");
                 });
 
             modelBuilder.Entity("SpareParts.Domain.Entities.Machine", b =>
@@ -691,6 +914,11 @@ namespace SpareParts.Infrastructure.Migrations
 
             modelBuilder.Entity("SpareParts.Domain.Entities.SaleInvoiceItem", b =>
                 {
+                    b.HasOne("SpareParts.Domain.Entities.Machine", "Machine")
+                        .WithMany()
+                        .HasForeignKey("MachineId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SpareParts.Domain.Entities.Part", "Part")
                         .WithMany("SaleInvoiceItems")
                         .HasForeignKey("PartId")
@@ -703,9 +931,41 @@ namespace SpareParts.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("Machine");
+
                     b.Navigation("Part");
 
                     b.Navigation("SaleInvoice");
+                });
+
+            modelBuilder.Entity("SpareParts.Domain.Entities.SaleReturn", b =>
+                {
+                    b.HasOne("SpareParts.Domain.Entities.SaleInvoice", "SaleInvoice")
+                        .WithMany()
+                        .HasForeignKey("SaleInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("SaleInvoice");
+                });
+
+            modelBuilder.Entity("SpareParts.Domain.Entities.SaleReturnItem", b =>
+                {
+                    b.HasOne("SpareParts.Domain.Entities.Part", "Part")
+                        .WithMany()
+                        .HasForeignKey("PartId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SpareParts.Domain.Entities.SaleReturn", "SaleReturn")
+                        .WithMany("Items")
+                        .HasForeignKey("SaleReturnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Part");
+
+                    b.Navigation("SaleReturn");
                 });
 
             modelBuilder.Entity("SpareParts.Domain.Entities.SupplierPurchaseItem", b =>
@@ -740,6 +1000,8 @@ namespace SpareParts.Infrastructure.Migrations
 
             modelBuilder.Entity("SpareParts.Domain.Entities.Customer", b =>
                 {
+                    b.Navigation("FuelInvoices");
+
                     b.Navigation("MachineTransactions");
 
                     b.Navigation("Payments");
@@ -767,6 +1029,11 @@ namespace SpareParts.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("SpareParts.Domain.Entities.SaleInvoice", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("SpareParts.Domain.Entities.SaleReturn", b =>
                 {
                     b.Navigation("Items");
                 });

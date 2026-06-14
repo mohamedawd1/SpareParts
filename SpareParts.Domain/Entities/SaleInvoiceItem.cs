@@ -13,6 +13,11 @@ namespace SpareParts.Domain.Entities
         // Navigation
         public SaleInvoice SaleInvoice { get; set; } = null!;
         public Part Part { get; set; } = null!;
+        public string  PartSource  { get; set; } = "Stock";
+
+      public int?    MachineId   { get; set; }   // if source = Workshop
+     public Machine? Machine    { get; set; }
+
     }
 
 }

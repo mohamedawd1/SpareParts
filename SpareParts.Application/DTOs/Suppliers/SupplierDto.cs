@@ -1,3 +1,5 @@
+using static System.Net.Mime.MediaTypeNames;
+
 namespace SpareParts.Application.DTOs.Suppliers;
 
 public record SupplierDto(

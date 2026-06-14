@@ -1,6 +1,5 @@
-// ============================================================
 using SpareParts.Application.DTOs.Drawer;
-using SpareParts.Application.DTOs.Sales;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace SpareParts.Application.DTOs.Reports;
 
@@ -9,8 +8,8 @@ public record SalesReportDto(
     decimal CashSales,
     decimal CreditSales,
     decimal TotalProfit,
-    List<SaleInvoiceDto> Invoices
-); // reuses Sales.SaleInvoiceDto
+    List<SpareParts.Application.DTOs.Sales.SaleInvoiceDto> Invoices
+);
 
 public record CustomerDebtDto(
     int CustomerId,

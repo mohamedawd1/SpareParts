@@ -14,6 +14,5 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\SpareParts.Domain\SpareParts.Domain.csproj" />
-    <ProjectReference Include="..\SpareParts.Application\SpareParts.Application.csproj" />
   </ItemGroup>
 </Project>

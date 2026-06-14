@@ -1,3 +1,5 @@
+using static System.Net.Mime.MediaTypeNames;
+
 namespace SpareParts.Application.DTOs.Workshops;
 
 public record WorkshopDto(int Id, string Name, DateTime CreatedAt);

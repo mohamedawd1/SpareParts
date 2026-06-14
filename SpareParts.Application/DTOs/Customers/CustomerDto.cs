@@ -5,6 +5,7 @@ public record CustomerDto(
     string Name,
     string? Phone,
     string? Notes,
+     decimal OpeningBalance,
     decimal TotalDebt,
     DateTime CreatedAt
 );
