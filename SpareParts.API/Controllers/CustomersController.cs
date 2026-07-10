@@ -8,10 +8,12 @@ namespace SpareParts.API.Controllers;
 [Route("api/customers")]
 public class CustomersController(ICustomersService svc) : ControllerBase
 {
+    // GET /api/customers
     [HttpGet]
     public async Task<IActionResult> GetAll()
         => Ok((await svc.GetAllAsync()).Data);
 
+    // GET /api/customers/{id}
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int id)
     {
@@ -19,13 +21,22 @@ public class CustomersController(ICustomersService svc) : ControllerBase
         return r.Success ? Ok(r.Data) : NotFound(new { message = r.Message });
     }
 
+    // POST /api/customers
+    // UPDATED: accepts OpeningBalance in body
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateCustomerDto dto)
     {
+        if (dto.OpeningBalance < 0)
+            return BadRequest(new { message = "الرصيد الافتتاحي لا يمكن أن يكون سالباً" });
+
         var r = await svc.CreateAsync(dto);
-        return r.Success ? StatusCode(201, r.Data) : BadRequest(new { message = r.Message });
+        return r.Success
+            ? StatusCode(201, r.Data)
+            : BadRequest(new { message = r.Message });
     }
 
+    // PUT /api/customers/{id}
+    // Note: OpeningBalance is NOT updated after creation (by design)
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, [FromBody] CreateCustomerDto dto)
     {
@@ -38,6 +49,7 @@ public class CustomersController(ICustomersService svc) : ControllerBase
         };
     }
 
+    // DELETE /api/customers/{id}
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
@@ -51,6 +63,7 @@ public class CustomersController(ICustomersService svc) : ControllerBase
         };
     }
 
+    // GET /api/customers/{id}/payments
     [HttpGet("{id:int}/payments")]
     public async Task<IActionResult> GetPayments(int id)
     {
@@ -58,8 +71,10 @@ public class CustomersController(ICustomersService svc) : ControllerBase
         return r.Success ? Ok(r.Data) : NotFound(new { message = r.Message });
     }
 
+    // POST /api/customers/{id}/payments
     [HttpPost("{id:int}/payments")]
-    public async Task<IActionResult> AddPayment(int id, [FromBody] CreateCustomerPaymentDto dto)
+    public async Task<IActionResult> AddPayment(
+        int id, [FromBody] CreateCustomerPaymentDto dto)
     {
         var r = await svc.AddPaymentAsync(id, dto);
         return r.HttpCode switch

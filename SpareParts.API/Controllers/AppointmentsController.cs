@@ -27,7 +27,6 @@ public class AppointmentsController(IAppointmentsService svc) : ControllerBase
         => Ok((await svc.GetOverdueAsync()).Data);
 
     // GET /api/appointments/pending-alerts
-    // Frontend polls this every 60 seconds
     [HttpGet("pending-alerts")]
     public async Task<IActionResult> GetPendingAlerts()
         => Ok((await svc.GetPendingAlertsAsync()).Data);
@@ -41,13 +40,23 @@ public class AppointmentsController(IAppointmentsService svc) : ControllerBase
     }
 
     // POST /api/appointments
+    // UPDATED: ExpectedAmount is validated server-side
     [HttpPost]
+    
     public async Task<IActionResult> Create([FromBody] CreateAppointmentDto dto)
     {
+        if (dto.ExpectedAmount <= 0)
+            return BadRequest(new { message = "المبلغ المتوقع يجب أن يكون أكبر من صفر" });
+
         var r = await svc.CreateAsync(dto);
-        return r.Success
-            ? StatusCode(201, r.Data)
-            : BadRequest(new { message = r.Message });
+
+        if (r.Success)
+            return Ok(r.Data);
+
+        return StatusCode(r.HttpCode, new
+        {
+            message = r.Message
+        });
     }
 
     // PUT /api/appointments/{id}/status
@@ -55,26 +64,39 @@ public class AppointmentsController(IAppointmentsService svc) : ControllerBase
     public async Task<IActionResult> UpdateStatus(
         int id, [FromBody] UpdateAppointmentStatusDto dto)
     {
+        var valid = new[] { "Completed", "NoShow", "Rescheduled", "Pending" };
+        if (!valid.Contains(dto.Status))
+            return BadRequest(new { message = "حالة غير صحيحة" });
+
         var r = await svc.UpdateStatusAsync(id, dto);
-        return r.HttpCode switch {
+        return r.HttpCode switch
+        {
             200 => Ok(r.Data),
             404 => NotFound(new { message = r.Message }),
-            _   => BadRequest(new { message = r.Message })
+            _ => BadRequest(new { message = r.Message })
         };
     }
 
     // PUT /api/appointments/{id}/reschedule
+    // UPDATED: ExpectedAmount can change on reschedule
     [HttpPut("{id:int}/reschedule")]
     public async Task<IActionResult> Reschedule(
         int id, [FromBody] RescheduleAppointmentDto dto)
     {
+        if (dto.ExpectedAmount <= 0)
+            return BadRequest(new { message = "المبلغ المتوقع يجب أن يكون أكبر من صفر" });
+
         var r = await svc.RescheduleAsync(id, dto);
-        return r.HttpCode switch {
+        return r.HttpCode switch
+        {
             200 => Ok(r.Data),
             404 => NotFound(new { message = r.Message }),
-            _   => BadRequest(new { message = r.Message })
+            _ => BadRequest(new { message = r.Message })
         };
     }
+
+
+
 
     // POST /api/appointments/{id}/mark-alert-sent
     [HttpPost("{id:int}/mark-alert-sent")]
@@ -89,10 +111,11 @@ public class AppointmentsController(IAppointmentsService svc) : ControllerBase
     public async Task<IActionResult> Delete(int id)
     {
         var r = await svc.DeleteAsync(id);
-        return r.HttpCode switch {
+        return r.HttpCode switch
+        {
             204 => NoContent(),
             404 => NotFound(new { message = r.Message }),
-            _   => BadRequest(new { message = r.Message })
+            _ => BadRequest(new { message = r.Message })
         };
     }
 }

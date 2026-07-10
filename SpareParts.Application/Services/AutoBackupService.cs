@@ -46,7 +46,7 @@ public class AutoBackupService(
         var folder    = GetBackupFolder();
         Directory.CreateDirectory(folder);
 
-        var timestamp  = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
+        var timestamp  = DateTime.UtcNow.ToString("yyyy-MM-dd_HH-mm-ss");
         var backupFile = Path.Combine(folder, $"AUTO_{timestamp}.bak");
         var dbName     = GetDatabaseName();
 

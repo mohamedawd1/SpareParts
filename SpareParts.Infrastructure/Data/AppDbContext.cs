@@ -46,11 +46,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.SellPrice).HasColumnType("decimal(18,2)");
             e.Property(x => x.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
             e.Property(x => x.UpdatedAt).HasDefaultValueSql("GETUTCDATE()");
-            e.HasIndex(x => x.Name);
+            // CHANGED: unique index (was non-unique) — Fix 2
+            e.HasIndex(x => x.Name).IsUnique();
         });
 
         // ── Customers ────────────────────────────────────────
-        // CHANGED: Added OpeningBalance column
         mb.Entity<Customer>(e => {
             e.HasKey(x => x.Id);
             e.Property(x => x.Name).HasMaxLength(200).IsRequired();
@@ -58,6 +58,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.OpeningBalance).HasColumnType("decimal(18,2)").HasDefaultValue(0m);
             e.Property(x => x.TotalDebt).HasColumnType("decimal(18,2)");
             e.Property(x => x.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+            // NEW: unique index — Fix 2
+            e.HasIndex(x => x.Name).IsUnique();
         });
 
         mb.Entity<CustomerPayment>(e => {
@@ -257,7 +259,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => x.CreatedAt);
         });
 
-        // ── FuelInvoice ── CHANGED: SaleType + CustomerId ────
+        // ── FuelInvoice ───────────────────────────────────────
         mb.Entity<FuelInvoice>(e => {
             e.HasKey(x => x.Id);
             e.Property(x => x.InvoiceNumber).HasMaxLength(30).IsRequired();
@@ -268,10 +270,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.BuyPrice).HasColumnType("decimal(18,2)");
             e.Property(x => x.SellPrice).HasColumnType("decimal(18,2)");
             e.Property(x => x.RefundedLiters).HasColumnType("decimal(18,3)");
-            e.Property(x => x.SaleType).HasMaxLength(10).HasDefaultValue("Cash"); // NEW
+            e.Property(x => x.SaleType).HasMaxLength(10).HasDefaultValue("Cash");
             e.Property(x => x.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
             e.HasIndex(x => x.CreatedAt);
-            // NEW: FK to Customer (nullable)
             e.HasOne(x => x.Customer)
              .WithMany(c => c.FuelInvoices)
              .HasForeignKey(x => x.CustomerId)
@@ -305,11 +306,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
              .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // ── Appointments ── CHANGED: ExpectedAmount ──────────
+        // ── Appointments ──────────────────────────────────────
         mb.Entity<Appointment>(e => {
             e.HasKey(x => x.Id);
             e.Property(x => x.Status).HasMaxLength(20).IsRequired();
-            e.Property(x => x.ExpectedAmount).HasColumnType("decimal(18,2)").HasDefaultValue(0m); // NEW
+            e.Property(x => x.ExpectedAmount).HasColumnType("decimal(18,2)").HasDefaultValue(0m);
             e.Property(x => x.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
             e.HasIndex(x => x.AppointmentAt);
             e.HasIndex(x => x.Status);
@@ -323,5 +324,30 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
              .IsRequired(false)
              .OnDelete(DeleteBehavior.Restrict);
         });
+
+        // ════════════════════════════════════════════════════
+        // FIX 3 — GLOBAL UTC ENFORCEMENT (must stay LAST)
+        // ────────────────────────────────────────────────────
+        // Walks every entity/property registered above and
+        // applies UtcDateTimeConverter to any DateTime or
+        // DateTime? column. This guarantees Kind=Utc on every
+        // read from the database, regardless of which service
+        // wrote the row or which DateTime property it is —
+        // including ones added in the future.
+        // ════════════════════════════════════════════════════
+        foreach (var entityType in mb.Model.GetEntityTypes())
+        {
+            foreach (var property in entityType.GetProperties())
+            {
+                if (property.ClrType == typeof(DateTime))
+                {
+                    property.SetValueConverter(UtcDateTimeConverter.Instance);
+                }
+                else if (property.ClrType == typeof(DateTime?))
+                {
+                    property.SetValueConverter(UtcDateTimeConverter.NullableInstance);
+                }
+            }
+        }
     }
 }

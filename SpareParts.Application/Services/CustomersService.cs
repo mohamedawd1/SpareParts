@@ -7,7 +7,6 @@ using static System.Net.Mime.MediaTypeNames;
 using Microsoft.EntityFrameworkCore;
 
 namespace SpareParts.Application.Services;
-
 public class CustomersService(AppDbContext db) : ICustomersService
 {
     public async Task<ServiceResult<List<CustomerDto>>> GetAllAsync()
@@ -27,7 +26,6 @@ public class CustomersService(AppDbContext db) : ICustomersService
             : ServiceResult<CustomerDto>.Ok(ToDto(c));
     }
 
-    // UPDATED: OpeningBalance sets initial TotalDebt
     public async Task<ServiceResult<CustomerDto>> CreateAsync(CreateCustomerDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Name))
@@ -35,13 +33,21 @@ public class CustomersService(AppDbContext db) : ICustomersService
         if (dto.OpeningBalance < 0)
             return ServiceResult<CustomerDto>.Fail("الرصيد الافتتاحي لا يمكن أن يكون سالباً");
 
+        var trimmedName = dto.Name.Trim();
+
+        // ── NEW: Fix 2 — duplicate name check (case-insensitive) ──
+        var nameExists = await db.Customers
+            .AnyAsync(c => c.Name.ToLower() == trimmedName.ToLower());
+        if (nameExists)
+            return ServiceResult<CustomerDto>.Fail("يوجد عميل آخر بنفس الاسم بالفعل");
+
         var customer = new Customer
         {
-            Name = dto.Name.Trim(),
+            Name = trimmedName,
             Phone = dto.Phone?.Trim(),
             Notes = dto.Notes?.Trim(),
             OpeningBalance = dto.OpeningBalance,
-            TotalDebt = dto.OpeningBalance, // ← initial debt = opening balance
+            TotalDebt = dto.OpeningBalance, // initial debt = opening balance
             CreatedAt = DateTime.UtcNow
         };
 
@@ -57,10 +63,19 @@ public class CustomersService(AppDbContext db) : ICustomersService
         if (string.IsNullOrWhiteSpace(dto.Name))
             return ServiceResult<CustomerDto>.Fail("اسم العميل مطلوب");
 
-        customer.Name = dto.Name.Trim();
+        var trimmedName = dto.Name.Trim();
+
+        // ── NEW: Fix 2 — duplicate name check on rename ───────────
+        // (excludes the current customer's own row)
+        var nameExists = await db.Customers
+            .AnyAsync(c => c.Id != id && c.Name.ToLower() == trimmedName.ToLower());
+        if (nameExists)
+            return ServiceResult<CustomerDto>.Fail("يوجد عميل آخر بنفس الاسم بالفعل");
+
+        customer.Name = trimmedName;
         customer.Phone = dto.Phone?.Trim();
         customer.Notes = dto.Notes?.Trim();
-        // Note: OpeningBalance is NOT updated after creation
+        // Note: OpeningBalance is NOT updated after creation (by design)
         await db.SaveChangesAsync();
         return ServiceResult<CustomerDto>.Ok(ToDto(customer));
     }
@@ -69,8 +84,13 @@ public class CustomersService(AppDbContext db) : ICustomersService
     {
         var customer = await db.Customers.FindAsync(id);
         if (customer is null) return ServiceResult.NotFound("العميل غير موجود");
+
+        // Fix 1 — rule unchanged (TotalDebt IS the outstanding balance),
+        // message updated to the exact requested English text.
         if (customer.TotalDebt > 0)
-            return ServiceResult.Conflict("لا يمكن حذف عميل عليه دين");
+            return ServiceResult.Conflict(
+                "Cannot delete customer because he has an outstanding balance.");
+
         db.Customers.Remove(customer);
         await db.SaveChangesAsync();
         return ServiceResult.OkEmpty();

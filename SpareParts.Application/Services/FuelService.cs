@@ -186,7 +186,15 @@ public class FuelService(AppDbContext db) : IFuelService
         return ServiceResult<AddFuelStockResultDto>.Created(
             new(dto.Liters, state.StockLiters, dto.Amount));
     }
-
+    public async Task<ServiceResult<FuelInvoiceDto>> GetInvoiceByIdAsync(int id)
+    {
+        var inv = await db.FuelInvoices
+            .Include(f => f.Customer)
+            .FirstOrDefaultAsync(f => f.Id == id);
+        return inv is null
+            ? ServiceResult<FuelInvoiceDto>.NotFound("فاتورة البنزين غير موجودة")
+            : ServiceResult<FuelInvoiceDto>.Ok(ToFuelInvoiceDto(inv));
+    }
     public async Task<ServiceResult<FuelState>> UpdatePricesAsync(UpdateFuelPricesDto dto)
     {
         if (dto.SellPrice <= dto.BuyPrice)
@@ -211,6 +219,7 @@ public class FuelService(AppDbContext db) : IFuelService
         f.BuyPrice, f.SellPrice, f.SaleType, f.CustomerId,
         f.Customer?.Name, f.IsRefunded, f.RefundedLiters, f.CreatedAt);
 }
+
 
 public record CreateFuelSaleDto : IEquatable<CreateFuelSaleDto>
 {
